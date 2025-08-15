@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=3, viewport-fit=cover, user-scalable=yes" />
+<meta name="theme-color" content="#0d1117">
+<title>Crystal‑like Synth (Mobile)</title>
+<style>
+  :root {
+    --bg:#101216; --panel:#171a20; --panel2:#1e232b; --fg:#e6e6e6; --muted:#9aa3ad;
+    --accent:#53b3ff; --accent2:#7bda7b; --warn:#ffb653;
+  }
+  html { -webkit-text-size-adjust:100%; touch-action:manipulation; }
+  * { box-sizing:border-box; font-family:ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+  body { margin:0; background:linear-gradient(180deg,#0b0d11,#12151b 40%, #0b0d11); color:var(--fg); overscroll-behavior:contain; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--panel2); border-bottom:1px solid #222a33; position:sticky; top:0; z-index:10;}
+  header h1 { font-size:16px; letter-spacing:0.04em; margin:0; color:#dfe9f6; }
+  header .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  button, select, input[type="range"] { appearance:none; border:none; border-radius:10px; background:#0f1217; color:var(--fg); }
+  button { padding:12px 14px; background:var(--accent); color:#061018; font-weight:700; box-shadow:0 1px 0 #0b2233 inset; cursor:pointer; }
+  button.secondary { background:#222a33; color:#c9d3dd; }
+  button:disabled { filter:grayscale(0.7); opacity:0.7; cursor:not-allowed; }
+  main { padding:12px; display:grid; grid-template-columns: 1.7fr 1.7fr 1.2fr; grid-template-rows:auto auto 1fr auto; gap:12px; }
+  .panel { background:var(--panel); border:1px solid #222933; border-radius:12px; padding:10px; }
+  .title { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:0.12em; margin-bottom:8px; }
+  .osc-grid { display:grid; grid-template-columns: repeat(5, 1fr); gap:8px; }
+  .card { background:var(--panel2); border:1px solid #293241; border-radius:10px; padding:10px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .col { display:flex; flex-direction:column; gap:8px; }
+  label { font-size:12px; color:#aeb8c4; display:flex; justify-content:space-between; gap:8px; }
+  label span { color:#7f8b97; }
+  .small { font-size:11px; color:#8997a3; }
+  input[type="range"] { width:100%; height:28px; background:transparent; touch-action:manipulation; }
+  input[type="range"]::-webkit-slider-runnable-track { height:10px; background:#2a3544; border-radius:10px; }
+  input[type="range"]::-webkit-slider-thumb { appearance:none; width:24px; height:24px; margin-top:-7px; border-radius:50%; background:var(--accent); border:1px solid #0a1924; }
+  select { padding:10px 12px; background:#0d1117; border:1px solid #222a33; }
+  .lfo-grid { display:grid; grid-template-columns: repeat(5, 1fr); gap:8px; }
+  .env-grid { display:grid; grid-template-columns: 1fr; gap:8px; }
+  .fx-grid { display:grid; grid-template-columns: repeat(5, 1fr); gap:8px; }
+  .kbd { grid-column:1 / -1; }
+  .keys {
+    display:grid;
+    grid-template-columns: repeat(28, minmax(30px,1fr));
+    gap:2px; background:#0d1116; padding:8px; border-radius:12px; border:1px solid #1f2731;
+    overflow-x:auto; -webkit-overflow-scrolling:touch; touch-action:none;
+  }
+  .key { position:relative; height:84px; border-radius:8px; cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent; }
+  .white { background:#dfe6ee; border:1px solid #b9c4d1; }
+  .white.active { background:#a9d0ff; border-color:#6bb3ff; }
+  .black { background:#1a222d; border:1px solid #0f151c; height:56px; margin:0 -14px; z-index:2; }
+  .black.active { background:#316ca8; border-color:#163b5e; }
+  .legend { position:absolute; bottom:6px; left:8px; font-size:11px; color:#3a4654; }
+  .black .legend { color:#9fc9ff; }
+  .grid-slim { display:grid; grid-template-columns: repeat(2, 1fr); gap:8px; }
+  .meter { height:8px; border-radius:8px; background:#212935; overflow:hidden; }
+  .bar { height:100%; width:10%; background:linear-gradient(90deg,#53b3ff,#7bda7b); transition:width 80ms linear; }
+  .notehelp { font-size:12px; color:#93a1b1; }
+  footer { padding:12px; color:#7d8a97; font-size:12px; text-align:center; }
+
+  /* 3D Мухомор — стили */
+  .mush-wrap { display:grid; grid-template-columns: 2fr 1fr; gap:12px; align-items:stretch; margin-top:14px; }
+  .mush-viewport { position:relative; height:420px; background:#0f141c; border:1px solid #1e2733; border-radius:12px; overflow:hidden; touch-action:none; }
+  .mush-ui .readout { display:grid; grid-template-columns: 1fr 1fr; gap:6px; font-size:12px; color:#b9c6d3; }
+  .mush-ui .badge { background:#102131; color:#9fd4ff; padding:4px 8px; border-radius:8px; border:1px solid #244059; text-align:center; }
+  .mush-ui .sub { font-size:11px; color:#8a98a8; }
+  .mush-ui .boxed { background:#0d1117; border:1px solid #222a33; border-radius:10px; padding:10px; }
+  .mush-ui .hint { font-size:11px; color:#92a2b4; line-height:1.3; }
+  .mush-ui .row { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+  .mush-ui .title { font-weight:600; margin-bottom:8px; }
+  .mush-ui label { width:100%; display:block; }
+  .mush-legend { position:absolute; left:8px; bottom:8px; font-size:11px; color:#88a2bf; background:rgba(15,20,28,0.7); padding:6px 8px; border-radius:8px; border:1px solid #203043; }
+
+  @media (max-width: 1200px) {
+    main { grid-template-columns:1fr; }
+    .lfo-grid, .osc-grid, .fx-grid { grid-template-columns: repeat(2, 1fr); }
+    .mush-wrap { grid-template-columns: 1fr; }
+    .mush-viewport { height:360px; }
+  }
+  @media (max-width: 640px) {
+    header h1 { font-size:14px; }
+    .keys { grid-template-columns: repeat(36, 40px); }
+    .key { height:96px; }
+    button { padding:12px; }
+    select { padding:10px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Crystal‑like Synth</h1>
+  <div class="row">
+    <button id="startBtn">Start Audio</button>
+    <button class="secondary" id="panicBtn" disabled>Паника (всё заглушить)</button>
+    <label class="row"><span class="small">Glide</span><input id="glide" type="range" min="0" max="0.4" step="0.005" value="0.04" style="width:160px;"></label>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="title">Осцилляторы (5x)</div>
+    <div class="osc-grid" id="oscSection"></div>
+  </section>
+
+  <section class="panel">
+    <div class="title">LFO (5x) — маршрутизация в любой параметр</div>
+    <div class="lfo-grid" id="lfoSection"></div>
+  </section>
+
+  <section class="panel">
+    <div class="title">Modulation Envelope — назначение целей</div>
+    <div class="env-grid" id="envSection"></div>
+  </section>
+
+  <section class="panel">
+    <div class="title">Эффекты и фильтр</div>
+    <div class="fx-grid" id="fxSection"></div>
+  </section>
+
+  <section class="panel kbd">
+    <div class="row" style="justify-content:space-between; align-items:flex-end;">
+      <div class="title">Экранная клавиатура (клик/клавиши Z‑M, Q‑P, 1‑0)</div>
+      <div class="notehelp">Полифония 8 голосов • Velocity от давления клавиши не используется • Тоника/лад в Scale</div>
+    </div>
+    <div class="keys" id="piano" aria-label="Экранная клавиатура"></div>
+    <div class="meter" style="margin-top:8px;"><div class="bar" id="outMeter"></div></div>
+  </section>
+</main>
+
+<footer>
+  Вдохновлено классическими софт‑синтезаторами. Только HTML5 + Web Audio. Сохраните страницу локально для офлайн‑работы.
+</footer>
+
+<script type="module">
+(async () => {
+  const THREE = await import('https://unpkg.com/three@0.158.0/build/three.module.js');
+
+  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  // --- 3D UI: section injection ---
+  const tpl = document.createElement('template');
+  tpl.innerHTML = `
+    <section class="panel mush-wrap">
+      <div class="col mush-viewport" id="mushViewport">
+        <div class="mush-legend">1 палец — крутить • 2 пальца — Z‑вращение • Колесо — Z</div>
+      </div>
+      <div class="col mush-ui">
+        <div class="title">3D Мухомор — управление эффектами</div>
+        <div class="card boxed">
+          <label>Управляемый эффект
+            <select id="mushTarget">
+              <option value="filter">Фильтр (X: Cutoff, Y: Q)</option>
+              <option value="flanger">Flanger (X: Rate, Y: Depth, Z: Feedback)</option>
+              <option value="delay">Delay (X: Time, Y: Mix, Z: Feedback)</option>
+              <option value="chorus">Chorus (X: Rate, Y: Depth, Z: Mix)</option>
+              <option value="master">Master (X: Output)</option>
+              <option value="osc1">OSC1 (X: Gain, Y: Detune, Z: Sustain)</option>
+              <option value="osc2">OSC2 (X: Gain, Y: Detune, Z: Sustain)</option>
+              <option value="osc3">OSC3 (X: Gain, Y: Detune, Z: Sustain)</option>
+              <option value="osc4">OSC4 (X: Gain, Y: Detune, Z: Sustain)</option>
+              <option value="osc5">OSC5 (X: Gain, Y: Detune, Z: Sustain)</option>
+            </select>
+          </label>
+          <div class="row" style="margin-top:8px;">
+            <label class="row small" style="gap:6px;"><input type="checkbox" id="mushAuto" checked> авто‑вращение</label>
+            <button class="secondary" id="mushReset" type="button">Сброс поворота</button>
+          </div>
+          <div class="readout" style="margin-top:10px;">
+            <div class="badge">X=<span id="rx">0.00</span></div>
+            <div class="badge">Y=<span id="ry">0.00</span></div>
+            <div class="badge">Z=<span id="rz">0.00</span></div>
+            <div class="sub" id="mushHint" style="grid-column:1/-1; margin-top:6px;"></div>
+          </div>
+          <div class="hint" style="margin-top:10px;">
+            Оси нормализованы в 0..1 по модулю 360°. Повороты меняют существующие слайдеры эффектов — сам синт не трогаем.
+          </div>
+        </div>
+      </div>
+    </section>
+  `.trim();
+
+  const lastPanel = [...document.querySelectorAll('.panel')].pop();
+  const host = lastPanel?.parentElement || document.querySelector('main') || document.body;
+  if (lastPanel) {
+    lastPanel.insertAdjacentElement('afterend', tpl.content.firstElementChild);
+  } else {
+    host.appendChild(tpl.content.firstElementChild);
+  }
+
+  const viewport = document.getElementById('mushViewport');
+
+  // Scene
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, viewport.clientWidth/viewport.clientHeight, 0.1, 100);
+  camera.position.set(0, 1.6, 5);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, alpha: true, powerPreference: isMobile ? 'low-power' : 'high-performance' });
+  renderer.setPixelRatio(isMobile ? 1 : Math.min(2, window.devicePixelRatio || 1));
+  renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+  viewport.appendChild(renderer.domElement);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+  dir.position.set(4, 8, 6);
+  scene.add(dir);
+
+  // Mushroom
+  const mushroom = new THREE.Group();
+
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.35, 0.45, 2.2, isMobile ? 20 : 32, 1, false),
+    new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.85, metalness: 0.0 })
+  );
+  stem.position.y = 1.1;
+  stem.castShadow = stem.receiveShadow = true;
+  mushroom.add(stem);
+
+  const cap = new THREE.Mesh(
+    new THREE.SphereGeometry(1.3, isMobile ? 32 : 48, isMobile ? 20 : 32, 0, Math.PI*2, 0, Math.PI/2),
+    new THREE.MeshStandardMaterial({ color: 0xd20000, roughness: 0.6, metalness: 0.05 })
+  );
+  cap.position.y = 2.2;
+  cap.castShadow = cap.receiveShadow = true;
+  mushroom.add(cap);
+
+  const dots = new THREE.Group();
+  const dotMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.0 });
+  const DOTS = isMobile ? 28 : 60;
+  for (let i=0; i<DOTS; i++) {
+    const r = 1.28;
+    const theta = Math.random()*Math.PI*2;
+    const phi = Math.random()*Math.PI*0.48;
+    const x = r * Math.sin(phi) * Math.cos(theta);
+    const y = r * Math.cos(phi);
+    const z = r * Math.sin(phi) * Math.sin(theta);
+    const s = 0.06 + Math.random()*0.08;
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(s, 10, 8), dotMat);
+    dot.position.set(x, y + cap.position.y, z);
+    dot.lookAt(new THREE.Vector3(x, y + cap.position.y, z).multiplyScalar(1.02));
+    dots.add(dot);
+  }
+  mushroom.add(dots);
+
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(3.5, isMobile ? 32 : 48),
+    new THREE.MeshStandardMaterial({ color: 0x0e1520, roughness: 1.0, metalness: 0.0 })
+  );
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = 0.02;
+  scene.add(ground);
+
+  scene.add(mushroom);
+
+  // Pointer controls (1-finger rotate X/Y, 2-finger twist -> Z)
+  const pointers = new Map(); // id -> {x,y}
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+  let lastAngle = null;
+
+  const rotSpeed = 0.015;
+  function onPointerDown(e){
+    viewport.setPointerCapture?.(e.pointerId);
+    pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (pointers.size === 1) {
+      dragging = true; lastX = e.clientX; lastY = e.clientY; lastAngle = null;
+    } else if (pointers.size === 2) {
+      lastAngle = currentAngle();
+    }
+    e.preventDefault();
+  }
+  function onPointerMove(e){
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (pointers.size === 1 && dragging) {
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      mushroom.rotation.y += dx * rotSpeed;
+      mushroom.rotation.x += dy * rotSpeed;
+    } else if (pointers.size === 2) {
+      const ang = currentAngle();
+      if (lastAngle != null) {
+        let d = ang - lastAngle;
+        // unwrap
+        if (d > Math.PI) d -= Math.PI*2;
+        if (d < -Math.PI) d += Math.PI*2;
+        mushroom.rotation.z += d;
+      }
+      lastAngle = ang;
+    }
+  }
+  function onPointerUp(e){
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) { dragging = false; lastAngle = null; }
+  }
+  function currentAngle(){
+    const pts = [...pointers.values()];
+    const a = pts[0], b = pts[1];
+    return Math.atan2(b.y - a.y, b.x - a.x);
+  }
+
+  viewport.addEventListener('pointerdown', onPointerDown);
+  viewport.addEventListener('pointermove', onPointerMove);
+  viewport.addEventListener('pointerup', onPointerUp);
+  viewport.addEventListener('pointercancel', onPointerUp);
+  viewport.addEventListener('pointerleave', onPointerUp);
+
+  viewport.addEventListener('wheel', (e) => {
+    const delta = Math.sign(e.deltaY) * 0.07;
+    mushroom.rotation.z += delta;
+  }, { passive:true });
+
+  // Auto-rotate / reset
+  const $auto = document.getElementById('mushAuto');
+  const $btnReset = document.getElementById('mushReset');
+  $btnReset?.addEventListener('click', () => { mushroom.rotation.set(0, 0, 0); });
+
+  // Readouts + FX mapping
+  const $rx = document.getElementById('rx');
+  const $ry = document.getElementById('ry');
+  const $rz = document.getElementById('rz');
+  const $sel = document.getElementById('mushTarget');
+  const $hint = document.getElementById('mushHint');
+
+  function normAngle(rad) {
+    const twoPi = Math.PI*2;
+    const m = ((rad % twoPi) + twoPi) % twoPi;
+    return m / twoPi;
+  }
+  function lerp(a,b,t){ return a + (b-a)*t; }
+  function setValueAndInput(el, val) {
+    if (!el || typeof val === 'undefined' || val === null) return;
+    const v = String(val);
+    if (el.value === v) return;
+    el.value = v;
+    el.dispatchEvent(new Event('input', { bubbles:true }));
+  }
+  function byId(id){ return document.getElementById(id); }
+  function bySel(sel){ return document.querySelector(sel); }
+
+  function applyMushToFX(nx, ny, nz) {
+    const target = $sel?.value || 'filter';
+    if (target === 'filter') {
+      setValueAndInput(byId('fCut'), Math.round(lerp(80, 8000, nx)));
+      setValueAndInput(byId('fQ'),   Number(lerp(0.1, 20, ny).toFixed(2)));
+      $hint.textContent = 'X→Cutoff, Y→Q';
+      return;
+    }
+    if (target === 'flanger') {
+      setValueAndInput(byId('flRate'),  Number(lerp(0.05, 6, nx).toFixed(2)));
+      setValueAndInput(byId('flDepth'), Number(lerp(0.0005, 0.01, ny).toFixed(4)));
+      setValueAndInput(byId('flFb'),    Number(lerp(0, 0.9, nz).toFixed(2)));
+      $hint.textContent = 'X→Rate, Y→Depth, Z→Feedback';
+      return;
+    }
+    if (target === 'delay') {
+      setValueAndInput(byId('dlTime'), Number(lerp(0.05, 1.2, nx).toFixed(2)));
+      setValueAndInput(byId('dlMix'),  Number(lerp(0, 0.9, ny).toFixed(2)));
+      setValueAndInput(byId('dlFb'),   Number(lerp(0, 0.9, nz).toFixed(2)));
+      $hint.textContent = 'X→Time, Y→Mix, Z→Feedback';
+      return;
+    }
+    if (target === 'chorus') {
+      setValueAndInput(byId('chRate'),  Number(lerp(0.05, 6, nx).toFixed(2)));
+      setValueAndInput(byId('chDepth'), Number(lerp(0.001, 0.03, ny).toFixed(4)));
+      setValueAndInput(byId('chMix'),   Number(lerp(0, 0.9, nz).toFixed(2)));
+      $hint.textContent = 'X→Rate, Y→Depth, Z→Mix';
+      return;
+    }
+    if (target === 'master') {
+      const gain = Number(lerp(0.05, 1.2, nx).toFixed(2));
+      try { if (window.masterGain?.gain) window.masterGain.gain.value = gain; } catch {}
+      $hint.textContent = 'X→Output';
+      return;
+    }
+    const oscIdx = ({osc1:0,osc2:1,osc3:2,osc4:3,osc5:4})[target];
+    if (oscIdx !== undefined) {
+      setValueAndInput(bySel(`input[type="range"][data-osc="${oscIdx}"][data-prop="gain"]`), Number(lerp(0, 1, nx).toFixed(2)));
+      setValueAndInput(bySel(`input[type="range"][data-osc="${oscIdx}"][data-prop="detune"]`), Math.round(lerp(-1200, 1200, ny)));
+      const susSel = `input[type="range"][data-osc="${oscIdx}"][data-prop="env_s"]`;
+      const susEl = bySel(susSel);
+      if (susEl) setValueAndInput(susEl, Number(lerp(0, 1, nz).toFixed(2)));
+      $hint.textContent = 'X→Gain, Y→Detune, Z→Sustain';
+      return;
+    }
+    $hint.textContent = '';
+  }
+
+  function onResize() {
+    const w = viewport.clientWidth, h = viewport.clientHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w/h; camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', onResize);
+
+  // Pause render when hidden / offscreen
+  let inView = true;
+  const io = new IntersectionObserver((entries)=>{ inView = entries[0].isIntersecting; }, { root:null, threshold:0 });
+  io.observe(viewport);
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (document.hidden || !inView) return;
+
+    if ($auto?.checked && !dragging && pointers.size===0) {
+      mushroom.rotation.y += 0.006;
+    }
+
+    const nx = normAngle(mushroom.rotation.x);
+    const ny = normAngle(mushroom.rotation.y);
+    const nz = normAngle(mushroom.rotation.z);
+
+    if ($rx) $rx.textContent = nx.toFixed(2);
+    if ($ry) $ry.textContent = ny.toFixed(2);
+    if ($rz) $rz.textContent = nz.toFixed(2);
+
+    applyMushToFX(nx, ny, nz);
+
+    renderer.render(scene, camera);
+  }
+
+  onResize();
+  animate();
+})();
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  // -----------------------------
+  // Audio graph core
+  // -----------------------------
+  let ctx = null;
+  let masterGain, analyser, filter, chorus, chorusLFO, chorusDelay, flanger, flangerLFO, flangerDelay, flangerFb, delay, delayFb, delayMix;
+  const MAX_VOICES = 8;
+  const NUM_OSC = 5;
+  const NUM_LFO = 5;
+
+  const state = {
+    started: false,
+    glide: 0.04,
+    osc: Array.from({length: NUM_OSC}, (_,i)=>({
+      type:'sawtooth', gain: 0.3, detune: 0, envelope: { a:0.01,d:0.12,s:0.6,r:0.2 },
+    })),
+    env: { a:0.01,d:0.2,s:0.7,r:0.3, amount: 0.5, target: 'filterCutoff' },
+    filter: { type:'lowpass', cutoff: 1400, q: 0.8 },
+    delay: { time: 0.28, feedback: 0.32, mix: 0.22 },
+    flanger: { rate:0.25, depth:0.003, feedback:0.25 },
+    chorus: { rate:0.35, depth:0.008, mix:0.2 },
+    scale: { key:'C', type:'major' },
+    lfos: Array.from({length: NUM_LFO}, (_,i)=>({
+      wave:'sine', rate:0.8, depth:0.5, phase:0, smooth:0.02, target:'none', targetOsc:0, bipolar:true
+    })),
+  };
+
+  // Voice
+  class Voice {
+    constructor(note, freq) {
+      this.note = note;
+      this.baseFreq = freq;
+      this.startedAt = ctx.currentTime;
+      this.osc = [];
+      this.oscGains = [];
+      this.amp = ctx.createGain();
+      this.amp.gain.value = 0.0;
+      for (let i=0;i<NUM_OSC;i++) {
+        const o = ctx.createOscillator();
+        o.type = state.osc[i].type;
+        const det = state.osc[i].detune|0;
+        o.frequency.value = freq * Math.pow(2, det/1200);
+        const g = ctx.createGain();
+        g.gain.value = state.osc[i].gain;
+        o.connect(g).connect(this.amp);
+        o.start();
+        this.osc.push(o);
+        this.oscGains.push(g);
+      }
+      this.amp.connect(inputFX);
+      this.alive = true;
+      this.noteOn();
+    }
+    freqTarget(freq) {
+      const t = ctx.currentTime;
+      const timeConst = Math.max(0.001, state.glide);
+      for (let i=0;i<NUM_OSC;i++) {
+        const o = this.osc[i];
+        const det = state.osc[i].detune|0;
+        const target = freq * Math.pow(2, det/1200);
+        try { o.frequency.setTargetAtTime(target, t, timeConst); }
+        catch(e) { o.frequency.value = target; }
+      }
+    }
+    noteOn(velocity=0.8) {
+      const now = ctx.currentTime;
+      const {a,d,s} = state.env;
+      const g = this.amp.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(velocity, now + Math.max(0.001, a));
+      g.linearRampToValueAtTime(velocity*s, now + Math.max(0.001, a)+Math.max(0.001,d));
+    }
+    noteOff() {
+      const now = ctx.currentTime;
+      const { r } = state.env;
+      const g = this.amp.gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(0.0005, now + Math.max(0.001,r));
+      setTimeout(()=>this.destroy(), Math.ceil((r+0.1)*1000));
+    }
+    destroy() {
+      if (!this.alive) return;
+      this.alive = false;
+      try { this.amp.disconnect(); } catch{}
+      for (let i=0;i<NUM_OSC;i++) {
+        try { this.osc[i].stop(); } catch{}
+        try { this.osc[i].disconnect(); } catch{}
+        try { this.oscGains[i].disconnect(); } catch{}
+      }
+    }
+  }
+
+  const voices = new Map();
+
+  function noteOn(note, velocity=0.9) {
+    if (!ctx) return;
+    if (voices.size >= MAX_VOICES) {
+      let oldest = null, oldestKey = null;
+      for (const [n,v] of voices.entries()) {
+        if (!oldest || v.startedAt < oldest.startedAt) { oldest = v; oldestKey = n; }
+      }
+      if (oldest) { oldest.noteOff(); voices.delete(oldestKey); }
+    }
+    const freq = midiToFreq(quantizeNote(note));
+    const v = new Voice(note, freq);
+    voices.set(note, v);
+  }
+  function noteOff(note) {
+    const v = voices.get(note);
+    if (v) { v.noteOff(); voices.delete(note); }
+  }
+  function allNotesOff() {
+    for (const v of voices.values()) v.noteOff();
+    voices.clear();
+  }
+
+  // Utils
+  const KEY_ORDER = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  function midiToFreq(m) { return 440 * Math.pow(2, (m-69)/12); }
+  function keyIndex(key) { return KEY_ORDER.indexOf(key); }
+  const SCALES = {
+    major:[0,2,4,5,7,9,11],
+    minor:[0,2,3,5,7,8,10],
+    dorian:[0,2,3,5,7,9,10],
+    pentatonic:[0,2,4,7,9],
+    chromatic:[0,1,2,3,4,5,6,7,8,9,10,11],
+  };
+  function quantizeNote(midi) {
+    const { key, type } = state.scale;
+    const root = keyIndex(key);
+    const allowed = SCALES[type] || SCALES.major;
+    const semitone = ((midi - 0)|0) % 12;
+    const octave = Math.floor(midi/12);
+    let best = null, bestDist = 999;
+    for (const step of allowed) {
+      const target = (root + step) % 12;
+      const dist = Math.min((target - semitone + 12)%12, (semitone - target + 12)%12);
+      if (dist < bestDist) { bestDist = dist; best = target; }
+    }
+    const up = (best - semitone + 12) % 12;
+    const down = (semitone - best + 12) % 12;
+    const corrected = (down <= up) ? (midi - down) : (midi + up);
+    return corrected;
+  }
+
+  const KEYMAP = {
+    'z':48,'s':49,'x':50,'d':51,'c':52,'v':53,'g':54,'b':55,'h':56,'n':57,'j':58,'m':59,',':60,'.':61,'/':62,
+    'q':60,'2':61,'w':62,'3':63,'e':64,'r':65,'5':66,'t':67,'6':68,'y':69,'7':70,'u':71,'i':72,'9':73,'o':74,'0':75,'p':76,'[':77,']':78,
+    '1':36
+  };
+  const DOWN = new Set();
+
+  // -----------------------------
+  // Build UI
+  // -----------------------------
+  const oscTypes = ['sine','triangle','sawtooth','square','noise'];
+  const lfoWaves = ['sine','square','random','rotation'];
+  const lfoTargets = [
+    'none','filterCutoff','filterResonance','delayTime','delayMix','flangerDepth','flangerRate','chorusDepth','chorusRate',
+    'pitch','detune','masterGain',
+    'osc1Gain','osc2Gain','osc3Gain','osc4Gain','osc5Gain'
+  ];
+  const envTargets = [
+    'filterCutoff','filterResonance','pitch','detune','masterGain',
+    'osc1Gain','osc2Gain','osc3Gain','osc4Gain','osc5Gain'
+  ];
+  const keys = KEY_ORDER;
+
+  const $oscSection = document.getElementById('oscSection');
+  const $lfoSection = document.getElementById('lfoSection');
+  const $envSection = document.getElementById('envSection');
+  const $fxSection = document.getElementById('fxSection');
+  const $piano = document.getElementById('piano');
+  const $outMeter = document.getElementById('outMeter');
+  const $start = document.getElementById('startBtn');
+  const $panic = document.getElementById('panicBtn');
+  const $glide = document.getElementById('glide');
+
+  // Osc UI
+  for (let i=0;i<NUM_OSC;i++) {
+    const card = document.createElement('div'); card.className='card col';
+    card.innerHTML = `
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div class="small">OSC ${i+1}</div>
+        <select data-osc="${i}" data-prop="type">${oscTypes.map(t=>`<option value="${t}">${t}</option>`).join('')}</select>
+      </div>
+      <label>Громк.<span><output id="og${i}">${state.osc[i].gain.toFixed(2)}</output></span>
+        <input type="range" min="0" max="1" step="0.01" value="${state.osc[i].gain}" data-osc="${i}" data-prop="gain" />
+      </label>
+      <label>Detune (¢)<span><output id="od${i}">${state.osc[i].detune|0}</output></span>
+        <input type="range" min="-1200" max="1200" step="1" value="${state.osc[i].detune|0}" data-osc="${i}" data-prop="detune" />
+      </label>
+      <div class="grid-slim">
+        <label>Attack<span><output>${state.osc[i].envelope.a.toFixed(2)}</output></span>
+          <input type="range" min="0" max="1" step="0.005" value="${state.osc[i].envelope.a}" data-osc="${i}" data-prop="env_a" />
+        </label>
+        <label>Decay<span><output>${state.osc[i].envelope.d.toFixed(2)}</output></span>
+          <input type="range" min="0" max="1.5" step="0.01" value="${state.osc[i].envelope.d}" data-osc="${i}" data-prop="env_d" />
+        </label>
+        <label>Sustain<span><output>${state.osc[i].envelope.s.toFixed(2)}</output></span>
+          <input type="range" min="0" max="1" step="0.01" value="${state.osc[i].envelope.s}" data-osc="${i}" data-prop="env_s" />
+        </label>
+        <label>Release<span><output>${state.osc[i].envelope.r.toFixed(2)}</output></span>
+          <input type="range" min="0" max="2" step="0.01" value="${state.osc[i].envelope.r}" data-osc="${i}" data-prop="env_r" />
+        </label>
+      </div>
+    `;
+    $oscSection.appendChild(card);
+  }
+
+  // LFO UI
+  for (let i=0;i<NUM_LFO;i++) {
+    const card = document.createElement('div'); card.className='card col';
+    card.innerHTML = `
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div class="small">LFO ${i+1}</div>
+        <select data-lfo="${i}" data-prop="wave">${lfoWaves.map(t=>`<option value="${t}">${t}</option>`).join('')}</select>
+      </div>
+      <label>Target<span></span>
+        <select data-lfo="${i}" data-prop="target">${lfoTargets.map(t=>`<option value="${t}">${t}</option>`).join('')}</select>
+      </label>
+      <label>Rate (Hz)<span><output>${state.lfos[i].rate.toFixed(2)}</output></span>
+        <input type="range" min="0.05" max="18" step="0.01" value="${state.lfos[i].rate}" data-lfo="${i}" data-prop="rate" />
+      </label>
+      <label>Depth<span><output>${state.lfos[i].depth.toFixed(2)}</output></span>
+        <input type="range" min="0" max="1" step="0.01" value="${state.lfos[i].depth}" data-lfo="${i}" data-prop="depth" />
+      </label>
+      <label>Phase<span><output>${state.lfos[i].phase.toFixed(2)}</output></span>
+        <input type="range" min="0" max="6.283" step="0.001" value="${state.lfos[i].phase}" data-lfo="${i}" data-prop="phase" />
+      </label>
+      <label>Smooth (port.)<span><output>${state.lfos[i].smooth.toFixed(3)}</output></span>
+        <input type="range" min="0" max="0.2" step="0.001" value="${state.lfos[i].smooth}" data-lfo="${i}" data-prop="smooth" />
+      </label>
+      <div class="row"><label class="row small"><input type="checkbox" checked data-lfo="${i}" data-prop="bipolar" /> биполярный</label></div>
+    `;
+    $lfoSection.appendChild(card);
+  }
+
+  // ENV UI
+  {
+    const card = document.createElement('div'); card.className='card col';
+    card.innerHTML = `
+      <label>Target<span></span>
+        <select id="envTarget">${[''].concat().map(()=>null)}${Object.values({}).map(()=>null)}</select>
+      `;
+    // Build properly:
+    card.innerHTML = `
+      <label>Target<span></span>
+        <select id="envTarget">${['filterCutoff','filterResonance','pitch','detune','masterGain','osc1Gain','osc2Gain','osc3Gain','osc4Gain','osc5Gain'].map(t=>`<option value="${t}">${t}</option>`).join('')}</select>
+      </label>
+      <label>Amount<span><output id="envAmtOut">${state.env.amount.toFixed(2)}</output></span>
+        <input id="envAmt" type="range" min="-1" max="1" step="0.01" value="${state.env.amount}">
+      </label>
+      <div class="grid-slim">
+        <label>Attack<span><output id="ea">${state.env.a.toFixed(2)}</output></span>
+          <input id="envA" type="range" min="0" max="1" step="0.005" value="${state.env.a}">
+        </label>
+        <label>Decay<span><output id="ed">${state.env.d.toFixed(2)}</output></span>
+          <input id="envD" type="range" min="0" max="1.5" step="0.01" value="${state.env.d}">
+        </label>
+        <label>Sustain<span><output id="es">${state.env.s.toFixed(2)}</output></span>
+          <input id="envS" type="range" min="0" max="1" step="0.01" value="${state.env.s}">
+        </label>
+        <label>Release<span><output id="er">${state.env.r.toFixed(2)}</output></span>
+          <input id="envR" type="range" min="0" max="2" step="0.01" value="${state.env.r}">
+        </label>
+      </div>
+    `;
+    document.getElementById('envSection').appendChild(card);
+  }
+
+  // FX UI
+  {
+    const fx1 = document.createElement('div'); fx1.className='card col';
+    fx1.innerHTML = `
+      <div class="small">Scale</div>
+      <label>Key<span></span><select id="scaleKey">${KEY_ORDER.map(k=>`<option>${k}</option>`).join('')}</select></label>
+      <label>Type<span></span><select id="scaleType">${Object.keys(SCALES).map(s=>`<option>${s}</option>`).join('')}</select></label>
+    `;
+    const fx2 = document.createElement('div'); fx2.className='card col';
+    fx2.innerHTML = `
+      <div class="small">Фильтр</div>
+      <label>Type<span></span><select id="fType"><option>lowpass</option><option>highpass</option><option>bandpass</option></select></label>
+      <label>Cutoff (Hz)<span><output id="fCutOut">${state.filter.cutoff|0}</output></span>
+        <input id="fCut" type="range" min="80" max="8000" step="1" value="${state.filter.cutoff}">
+      </label>
+      <label>Resonance Q<span
